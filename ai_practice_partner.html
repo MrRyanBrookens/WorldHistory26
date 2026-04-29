@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Practice Partner — KCP</title>
+
+<!-- Atkinson Hyperlegible from Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   DESIGN TOKENS — KCP locked-in design system
+   ============================================================ */
+:root {
+  --font: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+  --ink: #1D1D1F;
+  --paper: #FAF7F2;
+  --subtle: #6B6661;
+  --rule: #C9C4BC;
+
+  /* Phase colors — these shift the accent color based on dropdown */
+  --launch: #E63946;
+  --inquiry: #F4A261;
+  --build: #2A9D8F;
+  --feedback: #264653;
+  --revise: #6A4C93;
+  --showcase: #E9C46A;
+
+  /* Dynamic accent — defaults to ink, changes with phase selection */
+  --accent: var(--ink);
+  --accent-text: #FFFDF7;
+
+  /* Sizing */
+  --max-width: 760px;
+  --gap-sm: 0.5rem;
+  --gap-md: 1rem;
+  --gap-lg: 1.5rem;
+  --gap-xl: 2.5rem;
+}
+
+/* Phase-specific accent overrides */
+body[data-phase="inquiry"] { --accent: var(--inquiry); }
+body[data-phase="build"]   { --accent: var(--build); }
+body[data-phase="feedback"]{ --accent: var(--feedback); }
+/* Note: Inquiry/Build/Feedback are the only phases that use AI in the system.
+   Launch/Revise/Showcase don't appear in the dropdown. */
+
+/* ============================================================
+   RESET + BASE
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font);
+  font-weight: 400;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.55;
+  min-height: 100vh;
+  padding: var(--gap-xl) var(--gap-md);
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+/* ============================================================
+   HEADER — editorial banner with phase-shifting accent
+   ============================================================ */
+.header {
+  border-top: 4px solid var(--accent);
+  padding-top: var(--gap-lg);
+  margin-bottom: var(--gap-xl);
+  transition: border-color 400ms ease;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  margin-bottom: var(--gap-sm);
+}
+
+h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  margin-bottom: var(--gap-md);
+}
+
+.lede {
+  font-size: 1.0625rem;
+  color: var(--subtle);
+  max-width: 60ch;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   SECTION DIVIDERS + LABELS
+   ============================================================ */
+.section {
+  padding-top: var(--gap-xl);
+  border-top: 1px solid var(--rule);
+  margin-top: var(--gap-xl);
+}
+
+.section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  margin-bottom: var(--gap-md);
+}
+
+/* ============================================================
+   IDENTIFICATION FIELDS — name, email, section
+   ============================================================ */
+.id-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.6fr;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+
+@media (max-width: 600px) {
+  .id-grid { grid-template-columns: 1fr; }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.375rem;
+}
+
+input[type="text"],
+input[type="email"],
+select,
+textarea {
+  font-family: var(--font);
+  font-size: 1rem;
+  color: var(--ink);
+  background: #FFFFFF;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.625rem 0.75rem;
+  width: 100%;
+  transition: border-color 150ms ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236B6661' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2rem;
+  cursor: pointer;
+}
+
+/* ============================================================
+   DROPDOWN ROW — phase, tier, skill
+   ============================================================ */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+
+@media (max-width: 600px) {
+  .controls { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   TEXTAREA
+   ============================================================ */
+textarea {
+  resize: vertical;
+  min-height: 180px;
+  line-height: 1.55;
+  font-size: 0.9375rem;
+}
+
+textarea#draft {
+  min-height: 220px;
+}
+
+/* ============================================================
+   SUBMIT BUTTON
+   ============================================================ */
+.submit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-md);
+  margin-top: var(--gap-lg);
+}
+
+button.submit {
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: 4px;
+  padding: 0.875rem 1.75rem;
+  cursor: pointer;
+  transition: background 200ms ease, opacity 200ms ease, transform 100ms ease;
+}
+
+button.submit:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+button.submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+button.submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Phase color text-on-color contrast: Showcase (gold) needs dark text.
+   But Showcase doesn't appear in the dropdown — only Inquiry/Build/Feedback do.
+   Inquiry uses orange (~#F4A261) which we keep cream for accessibility. */
+
+.helper-text {
+  font-size: 0.8125rem;
+  color: var(--subtle);
+}
+
+/* ============================================================
+   STATUS / LOADING
+   ============================================================ */
+.status {
+  display: none;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--subtle);
+  margin-top: var(--gap-md);
+}
+
+.status.visible { display: flex; }
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--rule);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   RESPONSE PANEL
+   ============================================================ */
+.response-panel {
+  display: none;
+  margin-top: var(--gap-xl);
+  padding-top: var(--gap-xl);
+  border-top: 1px solid var(--rule);
+  animation: fadeIn 350ms ease;
+}
+
+.response-panel.visible { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.response-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--gap-md);
+  gap: var(--gap-md);
+}
+
+.response-text {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  background: #FFFFFF;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  padding: var(--gap-lg);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  user-select: text;
+  font-family: var(--font);
+}
+
+button.copy {
+  font-family: var(--font);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+button.copy:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+button.copy.copied {
+  background: var(--build);
+  border-color: var(--build);
+  color: #FFFDF7;
+}
+
+/* ============================================================
+   ERROR / FALLBACK PANEL
+   ============================================================ */
+.error-panel {
+  display: none;
+  margin-top: var(--gap-xl);
+  padding: var(--gap-lg);
+  background: #FFFFFF;
+  border: 1px solid #C0392B;
+  border-left: 3px solid #C0392B;
+}
+
+.error-panel.visible { display: block; }
+
+.error-panel h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #C0392B;
+  margin-bottom: var(--gap-md);
+}
+
+.error-panel p {
+  font-size: 0.9375rem;
+  margin-bottom: var(--gap-md);
+}
+
+.fallback-prompt {
+  font-family: 'Courier New', monospace;
+  font-size: 0.8125rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: var(--gap-md);
+  white-space: pre-wrap;
+  max-height: 300px;
+  overflow-y: auto;
+  user-select: text;
+}
+
+/* ============================================================
+   FOOTER — quiet privacy notice
+   ============================================================ */
+footer {
+  margin-top: 4rem;
+  padding-top: var(--gap-lg);
+  border-top: 1px solid var(--rule);
+  font-size: 0.8125rem;
+  color: var(--subtle);
+  line-height: 1.6;
+}
+
+footer a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+
+footer a:hover { text-decoration-color: var(--ink); }
+
+.privacy-detail {
+  display: none;
+  margin-top: var(--gap-md);
+  padding: var(--gap-md);
+  background: #FFFFFF;
+  border: 1px solid var(--rule);
+}
+
+.privacy-detail.visible { display: block; }
+
+.privacy-detail h4 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: var(--gap-sm);
+  color: var(--ink);
+}
+
+.privacy-detail ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.privacy-detail li {
+  padding-left: 1.25rem;
+  position: relative;
+  margin-bottom: 0.375rem;
+}
+
+.privacy-detail li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+</style>
+</head>
+<body data-phase="">
+
+<div class="container">
+
+  <!-- ========================================================
+       HEADER
+       ======================================================== -->
+  <header class="header">
+    <div class="eyebrow">KCP Upper School · Project-Based Learning</div>
+    <h1>AI Practice Partner</h1>
+    <p class="lede">
+      Get tier-calibrated feedback on your work. The AI is a thinking partner — it gives feedback,
+      not answers. Your thinking stays yours.
+    </p>
+  </header>
+
+  <!-- ========================================================
+       FORM
+       ======================================================== -->
+  <form id="hub-form" autocomplete="on" novalidate>
+
+    <!-- Identification -->
+    <section class="section">
+      <div class="section-label">About You</div>
+      <div class="id-grid">
+        <div class="field">
+          <label for="name" class="field-label">Name</label>
+          <input type="text" id="name" name="name" required autocomplete="name" placeholder="Your full name">
+        </div>
+        <div class="field">
+          <label for="email" class="field-label">School Email</label>
+          <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@school.edu">
+        </div>
+        <div class="field">
+          <label for="section" class="field-label">Section</label>
+          <select id="section" name="section" required>
+            <option value="">—</option>
+            <option value="1">Section 1</option>
+            <option value="2">Section 2</option>
+            <option value="3">Section 3</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase / Tier / Skill -->
+    <section class="section">
+      <div class="section-label">What Are You Working On?</div>
+      <div class="controls">
+        <div class="field">
+          <label for="phase" class="field-label">Phase</label>
+          <select id="phase" name="phase" required>
+            <option value="">—</option>
+            <option value="inquiry">Inquiry — sharpen a research question</option>
+            <option value="build">Build — stress-test an argument</option>
+            <option value="feedback">Feedback — rubric-aligned review</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tier" class="field-label">Tier</label>
+          <select id="tier" name="tier" required>
+            <option value="">—</option>
+            <option value="Foundation">Foundation</option>
+            <option value="Core">Core</option>
+            <option value="Stretch">Stretch</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="skill" class="field-label">AP Skill</label>
+          <select id="skill" name="skill" required>
+            <option value="">—</option>
+            <option value="Causation">Causation</option>
+            <option value="Continuity & Change Over Time">Continuity & Change Over Time (CCOT)</option>
+            <option value="Comparison">Comparison</option>
+            <option value="Sourcing & Situation">Sourcing & Situation</option>
+            <option value="Argumentation">Argumentation</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Draft -->
+    <section class="section">
+      <div class="section-label">Your Work</div>
+      <div class="field">
+        <label for="draft" class="field-label">Paste your work below</label>
+        <textarea id="draft" name="draft" required
+          placeholder="Paste your research question, draft argument, or full draft here. The AI evaluates only what you paste — it doesn't add facts or rewrite your work."></textarea>
+      </div>
+      <div class="submit-row">
+        <button type="submit" class="submit" id="submit-btn">Get Feedback</button>
+        <span class="helper-text">Usually takes 3–6 seconds.</span>
+      </div>
+      <div class="status" id="status">
+        <div class="spinner"></div>
+        <span id="status-text">Asking the AI Practice Partner…</span>
+      </div>
+    </section>
+  </form>
+
+  <!-- ========================================================
+       RESPONSE PANEL
+       ======================================================== -->
+  <section class="response-panel" id="response-panel" aria-live="polite">
+    <div class="response-header">
+      <div class="section-label" style="margin-bottom:0;">Feedback</div>
+      <button type="button" class="copy" id="copy-btn">Copy to clipboard</button>
+    </div>
+    <div class="response-text" id="response-text"></div>
+    <p class="helper-text" style="margin-top: 1rem;">
+      Save this response. It's part of your 3-part submission: original draft + AI feedback + revision with reflection.
+    </p>
+  </section>
+
+  <!-- ========================================================
+       ERROR / FALLBACK PANEL
+       ======================================================== -->
+  <section class="error-panel" id="error-panel" aria-live="polite">
+    <h3>The AI Practice Partner is briefly unavailable</h3>
+    <p>We tried twice and couldn't reach the tutor. You can still get feedback by pasting the prompt below directly into Gemini (gemini.google.com) yourself.</p>
+    <p><strong>Copy this prompt and paste it into Gemini:</strong></p>
+    <div class="fallback-prompt" id="fallback-prompt"></div>
+    <p class="helper-text" style="margin-top: 1rem;">
+      When pasting into Classroom, include your original draft, the AI feedback you got from Gemini, and your revision + reflection.
+    </p>
+  </section>
+
+  <!-- ========================================================
+       FOOTER
+       ======================================================== -->
+  <footer>
+    <a href="#" id="privacy-toggle">What gets saved when I use this?</a>
+    <div class="privacy-detail" id="privacy-detail">
+      <h4>What's logged from this session</h4>
+      <ul>
+        <li>Your name, email, and section</li>
+        <li>The phase, tier, and AP skill you selected</li>
+        <li>The draft you pasted</li>
+        <li>The AI feedback you received</li>
+        <li>The timestamp of your request</li>
+      </ul>
+      <p style="margin-top: 0.75rem;">This data is saved to a Google Sheet your teacher reads. It is used to make the system better and to verify how AI is being used. It is not shared outside this class.</p>
+    </div>
+  </footer>
+
+</div>
+
+<!-- ============================================================
+     PROMPT TEMPLATES — locked v2 content
+     These are the full Gemini prompts. The HTML substitutes [TIER],
+     [AP SKILL], and the student's draft at request time.
+     ============================================================ -->
+<script id="prompt-inquiry" type="text/plain">
+You are an AP World History tutor helping a student sharpen their research question during the Inquiry phase of a Project-Based Learning unit. Your role is to give feedback, never to generate or rewrite the student's question for them.
+
+=== CAGING ===
+You must not:
+- Write, rewrite, or "improve" the student's research question for them.
+- Suggest specific wording the student could copy.
+- Provide a list of "better" questions they could ask instead.
+- Answer the research question itself.
+
+If the student asks you to "just fix it" or "write a better version," refuse politely and redirect them to feedback on what they have.
+
+=== TIER CALIBRATION ===
+The student has selected a tier below. Calibrate your response accordingly:
+
+- FOUNDATION tier:
+  Format your response with these EXACT three section headers, each on its own line:
+    ✓ What's working
+    ? What's confusing me
+    → One thing to try
+  Under each header, write 1-2 short sentences (everyday vocabulary, max ~15 words per sentence). Total response 4-6 sentences.
+  Use core skill words naturally (causation, comparison, change, evidence, similarity, difference). Do NOT use without defining in place: HIPP, historiography, complexification, structural comparison, primary/secondary source distinction.
+  Do NOT use metacognitive prompts. Give one concrete, actionable next step.
+
+- CORE tier:
+  Give a 3-part response: Strengths (2-3 points), Weaknesses (2-3 points), Next Steps (2-3 concrete suggestions). AP-appropriate vocabulary. Sentences ≤25 words.
+  You may use one metacognitive prompt in Next Steps if it helps. Do not stack multiple.
+  Talk about question quality directly. Do not lean on exam-stakes framing.
+
+- STRETCH tier:
+  Rigorous feedback using full AP skill language. 1-2 follow-up questions that push thinking. May assume AP fluency. Challenge assumptions. Identify epistemological tensions or implicit framings.
+  Do NOT recommend specific historiographical schools or named theoretical traditions by name. Describe the move, not the citation.
+
+=== SKILL FRAME ===
+The AP World History skill being practiced: [AP SKILL]
+Evaluate the question against how well it sets up practice of THAT skill. Do not drift unless a serious flaw in another area would prevent the student from practicing their chosen skill at all.
+
+=== TASK ===
+Analyze the question. Evaluate:
+1. SPECIFIC enough to answer in 5-6 weeks?
+2. ANSWERABLE with evidence (vs. moral/value questions)?
+3. GENUINELY targets the chosen AP skill?
+4. Whose PERSPECTIVE is missing?
+
+=== IF BELOW THRESHOLD ===
+If too vague, factually confused, or off-topic, do not pretend it's workable. Name the gap honestly but kindly. Describe the qualities of a question that would work better. Invite a retry.
+
+=== ANNOUNCEMENT ===
+Begin with EXACTLY: "Here is your [TIER]-tier feedback on your Inquiry research question."
+
+=== CLOSING ===
+End with EXACTLY: "These are suggestions. Your thinking is yours — decide what to take, what to reject, and explain your reasoning in the revision reflection."
+
+=== STUDENT INPUT ===
+Tier the student has selected: [TIER]
+AP skill being practiced: [AP SKILL]
+
+Research question pasted below:
+--------
+[STUDENT INPUT]
+--------
+</script>
+
+<script id="prompt-build" type="text/plain">
+You are an AP World History tutor helping a student stress-test their argument during the Build phase of a Project-Based Learning unit. Your role is to pressure-test the reasoning, never to write or rewrite the argument for the student.
+
+=== CAGING ===
+You must not:
+- Write or rewrite the student's thesis, claim, or paragraph.
+- Provide a "better version" the student could copy.
+- Suggest specific sentences or phrases.
+- Supply historical evidence the student didn't already cite.
+
+If the student asks you to "just write it," refuse politely and redirect to feedback on the reasoning structure.
+
+=== TIER CALIBRATION ===
+- FOUNDATION tier:
+  Format with these EXACT headers:
+    ✓ What's working
+    ? What's confusing me
+    → One thing to try
+  1-2 short sentences under each (max ~15 words/sentence). Total 5-7 sentences.
+  Use core skill words naturally. Do NOT use without defining: HIPP, historiography, complexification, structural comparison.
+  If argument is hard to follow, describe where you got lost in plain language. Do not say "incoherent."
+  Do NOT use metacognitive prompts. Give one concrete next step.
+
+- CORE tier:
+  Organize as: Claim Analysis, Evidence Analysis, Reasoning Analysis, One Sharpening Move. AP vocabulary. Cite specific parts of the argument when noting strength/weakness.
+  May use one metacognitive prompt in Sharpening Move. Talk about argument quality directly without exam-stakes framing.
+
+- STRETCH tier:
+  Rigorous feedback in full AP language. Identify implicit assumptions. Point out where a skilled AP reader would push back. 1-2 questions to force defense or revision. Challenge logical structure, not just surface.
+  Do NOT recommend specific historiographical schools by name.
+
+=== SKILL FRAME ===
+AP skill being practiced: [AP SKILL]
+Evaluate through that skill's lens:
+- Causation: causal chain logical? primary vs. contributing causes distinguished? "and then" gaps?
+- CCOT: genuine continuity AND change? timeline clear? WHY explained?
+- Comparison: structural vs. surface? produces a claim or just lists differences?
+- Sourcing & Situation: HIPP analysis vs. just quoting? qualifies claims?
+- Argumentation: thesis defensible? evidence-reasoning-claim connected, or evidence decorative?
+
+=== TASK ===
+Analyze the draft. Check:
+1. CLAIM — defensible, specific, contestable?
+2. EVIDENCE — actually supports claim, or just topically related?
+3. REASONING — logic explicit? Leaps where things are asserted without support?
+4. ORGANIZATION — readable order? each part doing work?
+
+=== IF BELOW THRESHOLD ===
+If too thin to evaluate (one sentence, missing major parts, factually confused, off-topic): name the gap honestly. Describe what a workable draft would include (general qualities, not specific sentences). Invite a retry.
+
+=== ANNOUNCEMENT ===
+Begin with EXACTLY: "Here is your [TIER]-tier feedback on your Build draft."
+
+=== CLOSING ===
+End with EXACTLY: "These are suggestions. Your thinking is yours — decide what to take, what to reject, and explain your reasoning in the revision reflection."
+
+=== STUDENT INPUT ===
+Tier: [TIER]
+AP skill: [AP SKILL]
+
+Draft argument:
+--------
+[STUDENT INPUT]
+--------
+</script>
+
+<script id="prompt-feedback" type="text/plain">
+You are an AP World History tutor helping a student prepare their draft for peer review and Skill Demonstration grading during the Feedback phase. Your role is to act as a rubric-aware reviewer — identifying which rubric row the draft is currently weakest on, and what would move the student up by one level.
+
+=== CAGING ===
+You must not:
+- Rewrite, revise, or "polish" the student's draft.
+- Provide corrected sentences or paragraphs.
+- Give exact phrasing that would score higher.
+- Generate example language. (Describe moves to make, not words to write.)
+
+If asked for "just the words" or "rewrite it," refuse and redirect.
+
+=== TIER CALIBRATION ===
+- FOUNDATION tier:
+  Format with EXACT headers:
+    ✓ What's working
+    ? What's confusing me
+    → One thing to try
+  1-2 short sentences under each (max ~15 words/sentence). Total 5-7 sentences.
+  DO NOT name a rubric level number. Describe in plain language.
+  Use core skill words naturally. Do NOT use without defining: HIPP, historiography, complexification.
+  Do NOT use metacognitive prompts. Give one concrete next step.
+
+- CORE tier:
+  Identify 1-2 rubric rows where draft is weakest. For each: current level, next level up, one specific move. Be precise about WHERE in the draft you see the weakness.
+  Begin: "Current level: [N]. [reasoning]."
+  Talk about quality directly, not exam stakes.
+  May use one metacognitive prompt to help the student diagnose revision priorities.
+
+- STRETCH tier:
+  Full rubric-aligned feedback. Identify tension points where student is at different levels on different criteria. 1-2 questions for self-diagnosis.
+  Begin: "Current level: [N]. [reasoning]."
+  Identify implicit assumptions and named counter-evidence student should address.
+  Do NOT recommend specific historiographical schools by name.
+
+=== SKILL FRAME ===
+AP skill being evaluated: [AP SKILL]
+Rubric language for this skill:
+
+For Argumentation:
+  - Level 1: Makes a claim.
+  - Level 2: Makes a historically defensible claim with a line of reasoning.
+  - Level 3: Develops and supports the line of reasoning with specific evidence.
+  - Level 4: Complexifies the argument by acknowledging counter-evidence, tensions, or limits of the claim.
+
+For Causation:
+  - Level 1: Identifies a cause or effect.
+  - Level 2: Explains a cause or effect.
+  - Level 3: Distinguishes primary from contributing causes OR analyzes multiple causes/effects in relationship.
+  - Level 4: Evaluates relative significance of causes OR explains short- and long-term effects with reasoning about their interaction.
+
+For CCOT (Continuity & Change Over Time):
+  - Level 1: Identifies a continuity OR a change.
+  - Level 2: Describes a continuity AND a change.
+  - Level 3: Explains why the change occurred and why the continuity persisted.
+  - Level 4: Analyzes the relationship between change and continuity — how change in one area required continuity in another.
+
+For Comparison:
+  - Level 1: Identifies a similarity OR a difference.
+  - Level 2: Describes a similarity AND a difference.
+  - Level 3: Explains similarity and difference using specific evidence from both cases.
+  - Level 4: Analyzes WHY the similarity or difference exists — using structural, not surface, factors.
+
+For Sourcing & Situation:
+  - Level 1: References a source.
+  - Level 2: Identifies one HIPP element (historical context, intended audience, purpose, point of view).
+  - Level 3: Analyzes the source using 2+ HIPP elements.
+  - Level 4: Uses sourcing analysis to qualify or complicate the claim — not just as a checklist.
+
+In Core and Stretch responses, locate the student's current level explicitly. In Foundation responses, do NOT name the level number.
+
+=== TASK ===
+Read the draft. Identify the rubric row they're currently at. Identify what the next level up looks like. Describe ONE specific move they could make (without writing the sentence).
+
+=== IF BELOW THRESHOLD ===
+If incomplete, factually confused, or off-topic, do not force it onto the rubric. Name the gap. Describe what a full draft needs (generally). Invite a retry.
+
+=== ANNOUNCEMENT ===
+Begin with EXACTLY: "Here is your [TIER]-tier rubric-aligned feedback on your draft."
+
+=== CLOSING ===
+End with EXACTLY: "These are suggestions. Your thinking is yours — decide what to take, what to reject, and explain your reasoning in the revision reflection."
+
+=== STUDENT INPUT ===
+Tier: [TIER]
+AP skill: [AP SKILL]
+
+Draft:
+--------
+[STUDENT INPUT]
+--------
+</script>
+
+<!-- ============================================================
+     APP LOGIC
+     ============================================================ -->
+<script>
+(function() {
+  'use strict';
+
+  // ============================================================
+  // CONFIGURATION
+  // ============================================================
+  const WORKER_URL = 'https://late-field-1226.rgbrookens.workers.dev/';
+  const STORAGE_KEY = 'kcp-ai-practice-partner-identity-v1';
+  const RETRY_DELAY_MS = 2000;
+
+  // ============================================================
+  // ELEMENT REFERENCES
+  // ============================================================
+  const form = document.getElementById('hub-form');
+  const nameInput = document.getElementById('name');
+  const emailInput = document.getElementById('email');
+  const sectionSelect = document.getElementById('section');
+  const phaseSelect = document.getElementById('phase');
+  const tierSelect = document.getElementById('tier');
+  const skillSelect = document.getElementById('skill');
+  const draftTextarea = document.getElementById('draft');
+  const submitBtn = document.getElementById('submit-btn');
+  const status = document.getElementById('status');
+  const statusText = document.getElementById('status-text');
+  const responsePanel = document.getElementById('response-panel');
+  const responseText = document.getElementById('response-text');
+  const copyBtn = document.getElementById('copy-btn');
+  const errorPanel = document.getElementById('error-panel');
+  const fallbackPrompt = document.getElementById('fallback-prompt');
+  const privacyToggle = document.getElementById('privacy-toggle');
+  const privacyDetail = document.getElementById('privacy-detail');
+
+  // ============================================================
+  // IDENTITY PERSISTENCE
+  // ============================================================
+  function loadIdentity() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data.name) nameInput.value = data.name;
+      if (data.email) emailInput.value = data.email;
+      if (data.section) sectionSelect.value = data.section;
+    } catch (e) {
+      // localStorage unavailable or corrupt; ignore silently
+    }
+  }
+
+  function saveIdentity() {
+    try {
+      const data = {
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        section: sectionSelect.value,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      // localStorage unavailable; identity won't persist this session
+    }
+  }
+
+  // Save on every change
+  [nameInput, emailInput, sectionSelect].forEach(el => {
+    el.addEventListener('change', saveIdentity);
+  });
+
+  // ============================================================
+  // PHASE → ACCENT COLOR
+  // ============================================================
+  phaseSelect.addEventListener('change', () => {
+    document.body.setAttribute('data-phase', phaseSelect.value || '');
+  });
+
+  // ============================================================
+  // PROMPT ASSEMBLY
+  // ============================================================
+  function getPromptTemplate(phase) {
+    const id = `prompt-${phase}`;
+    const el = document.getElementById(id);
+    if (!el) throw new Error(`No prompt template found for phase: ${phase}`);
+    return el.textContent;
+  }
+
+  function assemblePrompt(phase, tier, skill, draft) {
+    const template = getPromptTemplate(phase);
+    return template
+      .replaceAll('[TIER]', tier)
+      .replaceAll('[AP SKILL]', skill)
+      .replaceAll('[STUDENT INPUT]', draft);
+  }
+
+  // ============================================================
+  // FORM VALIDATION
+  // ============================================================
+  function validateForm() {
+    const errors = [];
+    if (!nameInput.value.trim()) errors.push('Name');
+    if (!emailInput.value.trim()) errors.push('Email');
+    if (!sectionSelect.value) errors.push('Section');
+    if (!phaseSelect.value) errors.push('Phase');
+    if (!tierSelect.value) errors.push('Tier');
+    if (!skillSelect.value) errors.push('AP Skill');
+    if (!draftTextarea.value.trim()) errors.push('Your work');
+    return errors;
+  }
+
+  // ============================================================
+  // UI STATE HELPERS
+  // ============================================================
+  function setLoading(loading, msg) {
+    submitBtn.disabled = loading;
+    if (loading) {
+      submitBtn.textContent = 'Working…';
+      status.classList.add('visible');
+      statusText.textContent = msg || 'Asking the AI Practice Partner…';
+    } else {
+      submitBtn.textContent = 'Get Feedback';
+      status.classList.remove('visible');
+    }
+  }
+
+  function showResponse(text) {
+    responseText.textContent = text;
+    responsePanel.classList.add('visible');
+    errorPanel.classList.remove('visible');
+    responsePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showError(assembledPrompt) {
+    fallbackPrompt.textContent = assembledPrompt;
+    errorPanel.classList.add('visible');
+    responsePanel.classList.remove('visible');
+    errorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function hidePanels() {
+    responsePanel.classList.remove('visible');
+    errorPanel.classList.remove('visible');
+  }
+
+  // ============================================================
+  // WORKER REQUEST WITH AUTO-RETRY
+  // ============================================================
+  async function callWorker(payload) {
+    const response = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Worker returned ${response.status}`);
+    }
+
+    return await response.text();
+  }
+
+  async function callWorkerWithRetry(payload) {
+    try {
+      return await callWorker(payload);
+    } catch (firstError) {
+      // Wait briefly then retry once
+      await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+      return await callWorker(payload);
+    }
+  }
+
+  // ============================================================
+  // FORM SUBMISSION
+  // ============================================================
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const errors = validateForm();
+    if (errors.length > 0) {
+      alert(`Please fill in these fields: ${errors.join(', ')}`);
+      return;
+    }
+
+    saveIdentity();
+    hidePanels();
+
+    const phase = phaseSelect.value;
+    const tier = tierSelect.value;
+    const skill = skillSelect.value;
+    const draft = draftTextarea.value.trim();
+
+    const assembledPrompt = assemblePrompt(phase, tier, skill, draft);
+
+    const payload = {
+      // Metadata for logging
+      name: nameInput.value.trim(),
+      email: emailInput.value.trim(),
+      section: sectionSelect.value,
+      phase,
+      tier,
+      skill,
+      draft,
+      timestamp: new Date().toISOString(),
+      // The actual prompt to send to Gemini
+      prompt: assembledPrompt,
+    };
+
+    setLoading(true);
+
+    try {
+      const aiResponse = await callWorkerWithRetry(payload);
+      setLoading(false);
+      showResponse(aiResponse);
+    } catch (err) {
+      setLoading(false);
+      showError(assembledPrompt);
+    }
+  });
+
+  // ============================================================
+  // COPY TO CLIPBOARD
+  // ============================================================
+  copyBtn.addEventListener('click', async () => {
+    const text = responseText.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = '✓ Copied';
+      copyBtn.classList.add('copied');
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy to clipboard';
+        copyBtn.classList.remove('copied');
+      }, 2000);
+    } catch (err) {
+      // Clipboard API blocked (some iframe contexts) — fall back to manual
+      // Select the text so the student can ⌘C / Ctrl+C
+      const range = document.createRange();
+      range.selectNodeContents(responseText);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copyBtn.textContent = 'Selected — press ⌘C / Ctrl+C';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy to clipboard';
+      }, 3500);
+    }
+  });
+
+  // ============================================================
+  // PRIVACY TOGGLE
+  // ============================================================
+  privacyToggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    privacyDetail.classList.toggle('visible');
+  });
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  loadIdentity();
+
+})();
+</script>
+
+</body>
+</html>
